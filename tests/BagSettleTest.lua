@@ -23,6 +23,7 @@ end
 -- Empty bags and no gear: every scan counts zero, so nothing looks like a gain
 C_Container = {
     GetContainerNumSlots = function() return 0 end,
+    GetContainerItemID = function() return nil end,
     GetContainerItemInfo = function() return nil end,
 }
 function GetInventoryItemID() return nil end
