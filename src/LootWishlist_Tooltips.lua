@@ -100,10 +100,15 @@ end
 -- One line per source an item is tracked from, the difficulties it is tracked
 -- at in brackets after it. Empty for an item the wishlist does not carry,
 -- which includes one marked obtained, since that has left the tracked list.
+-- Every item tooltip asks, so a miss returns the shared empty result and
+-- callers must not modify what they get back.
+local NO_LINES = {}
+
 function LootWishlist.UI.WishlistLines(itemID)
-  local tagsBySource, sources = {}, {}
-  for _, entry in pairs(LootWishlist.GetTracked() or {}) do
+  local tagsBySource, sources
+  for _, entry in pairs(LootWishlist.GetTracked() or NO_LINES) do
     if type(entry) == "table" and entry.id == itemID then
+      if not sources then tagsBySource, sources = {}, {} end
       local source = sourceOf(entry)
       if not tagsBySource[source] then
         tagsBySource[source] = {}
@@ -113,6 +118,7 @@ function LootWishlist.UI.WishlistLines(itemID)
       if tag then tagsBySource[source][tag] = true end
     end
   end
+  if not sources then return NO_LINES end
   table.sort(sources)
 
   local lines = {}
