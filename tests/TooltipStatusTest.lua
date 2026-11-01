@@ -141,6 +141,9 @@ LootWishlistDB.settings.enableTooltipStatus = true
 tracked["1@15"], tracked["1@16"] = nil, nil
 check(#hover(GameTooltip, { id = 1 }) == 0, "an obtained item says nothing")
 
+local miss = LootWishlist.UI.WishlistLines(999)
+check(#miss == 0 and miss == LootWishlist.UI.WishlistLines(1000), "an untracked item gets the shared empty result")
+
 ------------------------------------------------------------------------
 -- The Vault badge draws the same lines under its own label
 ------------------------------------------------------------------------

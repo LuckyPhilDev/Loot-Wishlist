@@ -2,6 +2,7 @@
 
 ### Improved
 - **Smoother looting** Picking up loot no longer reads every bag slot in full to look for wishlist items, so busy dungeon and raid looting stays smooth.
+- **Item tooltips** Hovering an item that is not on your wishlist no longer costs the addon anything beyond a quick check.
 
 ## [1.22.1] - 2026-10-26
 
