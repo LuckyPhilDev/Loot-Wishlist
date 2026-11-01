@@ -1,3 +1,8 @@
+## [Unreleased]
+
+### Improved
+- **Smoother looting** Picking up loot no longer reads every bag slot in full to look for wishlist items, so busy dungeon and raid looting stays smooth.
+
 ## [1.22.1] - 2026-10-26
 
 ### Added

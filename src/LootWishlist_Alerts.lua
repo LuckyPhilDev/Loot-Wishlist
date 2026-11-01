@@ -53,36 +53,39 @@ end
 
 -- Count every tracked item on the player (bags + equipped, excluding bank) in
 -- one pass, plus the link of the first copy found so alerts can inspect the
--- actual item. One pass matters: each slot read allocates, and a per-item
--- scan multiplied that by the size of the wishlist on every bag update.
-local function getInventoryCounts(tracked)
-  local counts, links = {}, {}
-  for _, info in pairs(tracked) do
-    if info and type(info.id) == "number" then counts[info.id] = 0 end
-  end
-  local function add(itemID, amount, link)
-    if itemID and counts[itemID] then
-      counts[itemID] = counts[itemID] + amount
-      links[itemID] = links[itemID] or link
-    end
-  end
-  local reagentBag = rawget(_G, "REAGENTBAG_CONTAINER") or 5
-  local function scanBag(bag)
-    for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+-- actual item. GetContainerItemInfo allocates a table per call, so slots are
+-- read by item ID and only tracked ones are inspected further. The returned
+-- tables are reused by the next call; callers must not keep them.
+local scanCounts, scanLinks = {}, {}
+local function addInventoryCount(itemID, amount, link)
+  scanCounts[itemID] = scanCounts[itemID] + amount
+  scanLinks[itemID] = scanLinks[itemID] or link
+end
+local function scanBag(bag)
+  for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+    local itemID = C_Container.GetContainerItemID(bag, slot)
+    if itemID and scanCounts[itemID] then
       local info = C_Container.GetContainerItemInfo(bag, slot)
-      if info then add(info.itemID, info.stackCount or 1, info.hyperlink) end
+      if info then addInventoryCount(itemID, info.stackCount or 1, info.hyperlink) end
     end
+  end
+end
+local function getInventoryCounts(tracked)
+  for itemID in pairs(scanCounts) do scanCounts[itemID] = nil end
+  for itemID in pairs(scanLinks) do scanLinks[itemID] = nil end
+  for _, info in pairs(tracked) do
+    if info and type(info.id) == "number" then scanCounts[info.id] = 0 end
   end
   for bag = 0, (NUM_BAG_SLOTS or 4) do scanBag(bag) end
-  scanBag(reagentBag)
+  scanBag(rawget(_G, "REAGENTBAG_CONTAINER") or 5)
   -- Count equipped items so gear set swaps don't trigger false alerts
   for equipSlot = 1, 19 do
     local itemID = GetInventoryItemID("player", equipSlot)
-    if itemID and counts[itemID] then
-      add(itemID, 1, GetInventoryItemLink("player", equipSlot))
+    if itemID and scanCounts[itemID] then
+      addInventoryCount(itemID, 1, GetInventoryItemLink("player", equipSlot))
     end
   end
-  return counts, links
+  return scanCounts, scanLinks
 end
 local rollAlertItems = {}
 -- Show a popup when a group loot roll starts in a raid for a tracked item
