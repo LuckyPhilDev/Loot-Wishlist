@@ -837,8 +837,6 @@ local function gatherDungeonRows(giveUp, ignoreGates)
     return { rows = { row } }, true
 end
 
--- Read straight from the account settings: the GetSettings proxy turns a
--- stored false into nil, which would read as on.
 local function upcomingLootEnabled()
     local s = LootWishlistDB and LootWishlistDB.settings
     return not s or s.showUpcomingLoot ~= false

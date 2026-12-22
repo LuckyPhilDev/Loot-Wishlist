@@ -31,7 +31,8 @@ function Parser:ExtractLinks(message)
     local links = {}
     if type(message) ~= "string" then return links end
 
-    for link in message:gmatch("|c%x+|Hitem:[^|]+|h%[[^%]]+%]|h|r") do
+    -- The colour is hex digits or a quality name such as "nIQ4:".
+    for link in message:gmatch("|c[^|]+|Hitem:[^|]+|h%[[^%]]+%]|h|r") do
         table.insert(links, link)
     end
     return links

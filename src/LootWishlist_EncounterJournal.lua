@@ -4,42 +4,6 @@ LootWishlist = LootWishlist or {}
 LootWishlist.EJ = LootWishlist.EJ or {}
 local S = LootWishlist.Strings.journal
 
-local function IsRaidInstance(instanceID)
-  if not instanceID then return false end
-  -- Prefer direct API if available
-  local EJ_InstanceIsRaid = _G["EJ_InstanceIsRaid"]
-  if type(EJ_InstanceIsRaid) == "function" then
-    local ok, isRaid = pcall(EJ_InstanceIsRaid, instanceID)
-    if ok and type(isRaid) == "boolean" then return isRaid end
-  end
-
-  -- Fallback: Search the current tier's instance lists for membership
-  local EJ_GetInstanceByIndex = _G["EJ_GetInstanceByIndex"]
-  if type(EJ_GetInstanceByIndex) ~= "function" then return false end
-
-  -- Cache per instanceID outcome to avoid repeated scans
-  LootWishlist_IsRaidCache = LootWishlist_IsRaidCache or {}
-  if LootWishlist_IsRaidCache[instanceID] ~= nil then return LootWishlist_IsRaidCache[instanceID] end
-
-  local function inList(isRaid)
-    for i = 1, 1000 do
-      local id = EJ_GetInstanceByIndex(i, isRaid)
-      if not id then break end
-      if id == instanceID then return true end
-    end
-    return false
-  end
-
-  local isRaid = inList(true)
-  if not isRaid then
-    local isDungeon = inList(false)
-    if isDungeon then isRaid = false end
-  end
-  if isRaid == nil then isRaid = false end
-  LootWishlist_IsRaidCache[instanceID] = isRaid
-  return isRaid
-end
-
 local function ExtractItemID(lootButton)
   if not lootButton then return nil end
   local id = lootButton.itemID or lootButton.itemIDForSearch
@@ -48,19 +12,6 @@ local function ExtractItemID(lootButton)
   if link and type(link) == "string" then
     local idStr = link:match("item:(%d+)")
     if idStr then return tonumber(idStr) end
-  end
-  if type(lootButton.index) == "number" then
-    local EJ_GetLootInfoByIndex = _G["EJ_GetLootInfoByIndex"]
-    if type(EJ_GetLootInfoByIndex) == "function" then
-      local ok, itemID, _, _, _, _, ejLink = pcall(EJ_GetLootInfoByIndex, lootButton.index, EncounterJournal and EncounterJournal.encounterID)
-      if ok then
-        if itemID then return itemID end
-        if ejLink and type(ejLink)=="string" then
-          local idStr = ejLink:match("item:(%d+)")
-          if idStr then return tonumber(idStr) end
-        end
-      end
-    end
   end
   if lootButton.GetElementData then
     local ok, data = pcall(lootButton.GetElementData, lootButton)
@@ -77,48 +28,26 @@ local function ExtractItemID(lootButton)
 end
 
 local function DetermineEJContext(lootButton)
-  local EJ_GetInstanceInfo = _G["EJ_GetInstanceInfo"]
-  local EJ_GetEncounterInfo = _G["EJ_GetEncounterInfo"]
-  local EJ_GetLootInfoByIndex = _G["EJ_GetLootInfoByIndex"]
-  local EJ_GetDifficulty = _G["EJ_GetDifficulty"]
-  local EJ_GetDifficultyInfo = _G["EJ_GetDifficultyInfo"]
-
   local instanceID = EncounterJournal and EncounterJournal.instanceID
-  local instanceName = (instanceID and type(EJ_GetInstanceInfo)=="function" and EJ_GetInstanceInfo(instanceID)) or "Unknown"
-  local isRaid = IsRaidInstance(instanceID)
+  local instanceName = (instanceID and EJ_GetInstanceInfo(instanceID)) or "Unknown"
+  local isRaid = EJ_InstanceIsRaid() and true or false
 
   local bossName = nil
   local encounterID = nil
   if isRaid then
-    if lootButton and lootButton.encounterID and type(EJ_GetEncounterInfo)=="function" then
-      encounterID = lootButton.encounterID
-      bossName = EJ_GetEncounterInfo(lootButton.encounterID)
-    elseif lootButton and type(lootButton.index) == "number" and type(EJ_GetLootInfoByIndex)=="function" then
-      local ok, _, _, _, _, _, _, encID, _, _, encounterName = pcall(EJ_GetLootInfoByIndex, lootButton.index, EncounterJournal and EncounterJournal.encounterID)
-      if ok then
-        encounterID = encID
-        bossName = encounterName or (encID and type(EJ_GetEncounterInfo)=="function" and EJ_GetEncounterInfo(encID))
-      end
-    elseif EncounterJournal and EncounterJournal.encounterID and type(EJ_GetEncounterInfo)=="function" then
-      encounterID = EncounterJournal.encounterID
-      bossName = EJ_GetEncounterInfo(EncounterJournal.encounterID)
-    end
+    encounterID = lootButton.encounterID or EncounterJournal.encounterID
+    bossName = encounterID and EJ_GetEncounterInfo(encounterID)
     if not bossName and lootButton and lootButton.GetElementData then
       local ok, data = pcall(lootButton.GetElementData, lootButton)
       if ok and type(data) == "table" then
-        if data.encounterID and type(EJ_GetEncounterInfo)=="function" then encounterID = data.encounterID; bossName = EJ_GetEncounterInfo(data.encounterID) end
+        if data.encounterID then encounterID = data.encounterID; bossName = EJ_GetEncounterInfo(data.encounterID) end
         if not bossName and data.encounterName then bossName = data.encounterName end
       end
     end
   end
 
-  -- Difficulty context
-  local diffID = type(EJ_GetDifficulty)=="function" and EJ_GetDifficulty() or nil
-  local diffName = nil
-  if diffID and type(EJ_GetDifficultyInfo)=="function" then
-    local name = EJ_GetDifficultyInfo(diffID)
-    if type(name)=="string" and name ~= "" then diffName = name end
-  end
+  local diffID = EJ_GetDifficulty()
+  local diffName = LootWishlist.Const.DIFFICULTY_NAMES[diffID]
 
   return isRaid, bossName, instanceName, encounterID, instanceID, diffID, diffName
 end
@@ -166,13 +95,6 @@ local function AddTrackButtonToLootButton(lootButton)
     btn:SetScript("OnClick", function()
       local idNow = ExtractItemID(lootButton)
       local itemLink = lootButton.link or lootButton.itemLink
-      if not itemLink and type(lootButton.index) == "number" then
-        local EJ_GetLootInfoByIndex = _G["EJ_GetLootInfoByIndex"]
-        if type(EJ_GetLootInfoByIndex)=="function" then
-          local ok, _, _, _, _, _, link = pcall(EJ_GetLootInfoByIndex, lootButton.index, EncounterJournal and EncounterJournal.encounterID)
-          if ok then itemLink = link end
-        end
-      end
       local isRaid, bossName, instanceName, encounterID, instanceID, diffID, diffName = DetermineEJContext(lootButton)
       if idNow then
         LootWishlist.AddTrackedItemWithChain(idNow, bossName, instanceName, isRaid, itemLink, encounterID, instanceID, diffID, diffName)
@@ -244,13 +166,6 @@ local function AddTrackButtonToLootButton(lootButton)
         end
         if not tracked then
           local itemLink = lootButton.link or lootButton.itemLink
-          if not itemLink and type(lootButton.index) == "number" then
-            local EJ_GetLootInfoByIndex = _G["EJ_GetLootInfoByIndex"]
-            if type(EJ_GetLootInfoByIndex) == "function" then
-              local ok, _, _, _, _, _, link = pcall(EJ_GetLootInfoByIndex, lootButton.index, EncounterJournal and EncounterJournal.encounterID)
-              if ok then itemLink = link end
-            end
-          end
           local isRaid, bossName, instanceName, encounterID, instanceID, diffID, diffName = DetermineEJContext(lootButton)
           LootWishlist.AddTrackedItem(idNow, bossName, instanceName, isRaid, itemLink, encounterID, instanceID, diffID, diffName)
         end

@@ -3,7 +3,8 @@
 LootWishlist = {}
 LootWishlistDB = { settings = {} }
 
-C_Timer = { After = function() end }
+local settle
+C_Timer = { After = function(_, fn) settle = fn end }
 
 -- Anything a frame, texture or font string is asked for answers with another
 -- stub, so the dialog can be built and painted outside the game.
@@ -17,7 +18,14 @@ local function stub()
         end,
     })
 end
-function CreateFrame() return stub() end
+local rosterEvent
+function CreateFrame()
+    local frame = stub()
+    frame.SetScript = function(_, name, fn) if name == "OnEvent" then rosterEvent = fn end end
+    return frame
+end
+local function rosterChanged() rosterEvent() settle() end
+function InCombatLockdown() return false end
 UIParent = stub()
 UISpecialFrames = {}
 STANDARD_TEXT_FONT = "font"
@@ -156,8 +164,19 @@ check(current.size, 20, "the roster is read from the raid units")
 check(mine, LEATHER, "a druid is on leather")
 
 -- The dialog builds and paints outside the game ------------------------------
+local timed = 0
+LuckyUI.EnableAutoHide = function(frame)
+    frame.StartAutoHide = function() timed = timed + 1 end
+end
+LootWishlistDB.settings.raidTokenOdds = true
 TokenOdds.Toggle()
+rosterChanged()
+check(timed, 0, "a window you opened stays when somebody joins")
 TokenOdds.Toggle()
+rosterChanged()
+check(timed, 1, "one that opens itself takes itself away again")
+TokenOdds.Toggle()
+LootWishlistDB.settings.raidTokenOdds = nil
 
 ROSTER = {}
 check(TokenOdds.Current().size, 0, "an empty roster still tallies")

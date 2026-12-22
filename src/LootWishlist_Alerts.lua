@@ -77,7 +77,7 @@ local function getInventoryCounts(tracked)
     if info and type(info.id) == "number" then scanCounts[info.id] = 0 end
   end
   for bag = 0, (NUM_BAG_SLOTS or 4) do scanBag(bag) end
-  scanBag(rawget(_G, "REAGENTBAG_CONTAINER") or 5)
+  scanBag(Enum.BagIndex.ReagentBag)
   -- Count equipped items so gear set swaps don't trigger false alerts
   for equipSlot = 1, 19 do
     local itemID = GetInventoryItemID("player", equipSlot)
@@ -286,11 +286,9 @@ end
 -- Warbound detection --------------------------------------------------------
 local function isWarboundItemLink(itemLink)
   if not itemLink then return false end
-  local warboundKey = rawget(_G, "ITEM_WARBOUND_UNTIL_EQUIPPED")
   local function hasWarboundText(s)
-    if type(s) ~= "string" then return false end
-    if warboundKey and s:find(warboundKey, 1, true) then return true end
-    return s:lower():find("warbound", 1, true) ~= nil
+    return type(s) == "string" and (s:find(ITEM_ACCOUNTBOUND_UNTIL_EQUIP, 1, true)
+      or s:find(ITEM_ACCOUNTBOUND, 1, true)) ~= nil
   end
   if C_TooltipInfo and C_TooltipInfo.GetHyperlink then
     local ok, tip = pcall(C_TooltipInfo.GetHyperlink, itemLink)
@@ -306,6 +304,8 @@ local function isWarboundItemLink(itemLink)
   end
   return false
 end
+
+Alerts.IsWarbound = isWarboundItemLink
 
 local function chooseGroupChatPrefix()
   if IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "/i" end
@@ -362,7 +362,7 @@ local function configureSelfActions(itemID, itemLink)
         if t then for _ in pairs(t) do before = before + 1 end end
       end
       dprint("Remove clicked for", tostring(itemID), "diffID=", tostring(currentDifficultyID or "nil"), "beforeCount=", tostring(before))
-      if LootWishlist.RemoveTrackedItem then LootWishlist.RemoveTrackedItem(itemID, currentDifficultyID) else dprint("RemoveTrackedItem missing") end
+      Alerts.RemoveLooted(itemID, itemLink, currentDifficultyID)
       -- Debug: count after
       local after = 0
       do
@@ -491,6 +491,21 @@ local function dropMeetsWishlistTrack(itemID, droppedLink, simulatedIlvl)
 end
 
 Alerts.DropMeetsWishlistTrack = dropMeetsWishlistTrack
+
+-- Take what a drop covers off the wishlist: the entry for the difficulty it came
+-- from or, when you never tracked that one, every entry whose track it reaches.
+function Alerts.RemoveLooted(itemID, link, difficultyID)
+  if LootWishlist.RemoveTrackedItem(itemID, difficultyID) then return end
+  local ilvl = trackIlvlOf(link)
+  local covered = {}
+  for key, v in pairs(LootWishlist.GetTracked()) do
+    if type(v) == "table" and v.id == itemID then
+      local needed = entryThresholdIlvl(v)
+      if ilvl and needed and ilvl >= needed then covered[#covered + 1] = key end
+    end
+  end
+  for _, key in ipairs(covered) do LootWishlist.RemoveTrackedItem(key) end
+end
 
 -- Whether a copy falls short of every track the item is tracked at, and the
 -- track of the easiest entry to satisfy, since clearing that one clears the

@@ -145,4 +145,37 @@ check(rest .. "/" .. tostring(ilvl), "100 Teammate/nil", "looter name left alone
 rest, ilvl = strip("|Hitem:100|h[Big Sword]|h")
 check(rest .. "/" .. tostring(ilvl), "|Hitem:100|h[Big Sword]|h/nil", "link with spaces left alone")
 
+-- Remove on the alert: the difficulty the drop came from, or what the drop covers
+-- when that difficulty was never tracked, so the button always does something
+function LootWishlist.RemoveTrackedItem(keyOrID, difficultyID)
+    local removed = false
+    for key, entry in pairs(tracked) do
+        if key == keyOrID or (entry.id == keyOrID and entry.difficultyID == difficultyID) then
+            tracked[key], removed = nil, true
+        end
+    end
+    return removed
+end
+local removeLooted = LootWishlist.Alerts.RemoveLooted
+
+tracked = {
+    ["100@14"] = { id = 100, difficultyID = 14, link = "item:100:292" },
+    ["100@16"] = { id = 100, difficultyID = 16, link = "item:100:318" },
+}
+removeLooted(100, "item:100:305", 15)
+check(tracked["100@14"], nil, "the entry the drop covers goes")
+check(tracked["100@16"] ~= nil, true, "the higher track is still wanted")
+removeLooted(100, "item:100:318", 16)
+check(next(tracked), nil, "a matching difficulty goes as before")
+
+-- Warbound drops are recognised by the client's own words, whatever its language
+ITEM_ACCOUNTBOUND = "Li\195\169 au bataillon"
+ITEM_ACCOUNTBOUND_UNTIL_EQUIP = "Li\195\169 au bataillon jusqu'\195\160 ce qu'il soit \195\169quip\195\169"
+local tooltipLine
+C_TooltipInfo = { GetHyperlink = function() return { lines = { { leftText = "Trinket" }, { leftText = tooltipLine } } } end }
+tooltipLine = ITEM_ACCOUNTBOUND_UNTIL_EQUIP
+check(LootWishlist.Alerts.IsWarbound("item:100:318"), true, "a warbound drop on a French client")
+tooltipLine = "Li\195\169 quand ramass\195\169"
+check(LootWishlist.Alerts.IsWarbound("item:100:318"), false, "an ordinary drop on a French client")
+
 print(string.format("AlertTrackTest: %d checks passed", passed))

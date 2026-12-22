@@ -115,9 +115,12 @@ function BR.GetItemsForDungeon(instanceID, instanceName)
   end)
 end
 
-function BR.GetItemsForEncounter(encounterID)
+-- ENCOUNTER_END numbers bosses differently from the journal, whose IDs the
+-- wishlist stores. The journal gives the other number as its seventh value.
+function BR.GetItemsForEncounter(dungeonEncounterID)
   return findMatches(function(e)
-    return e.isRaid and e.encounterID == encounterID
+    return e.isRaid and e.encounterID
+      and select(7, EJ_GetEncounterInfo(e.encounterID)) == dungeonEncounterID
   end)
 end
 
@@ -235,7 +238,7 @@ end
 local function checkDungeonReminder()
   if not remindersEnabled() then return end
 
-  local instanceName, instType, _, _, _, _, _, instID = GetInstanceInfo()
+  local instanceName, instType = GetInstanceInfo()
   if instType ~= "party" then
     DevLog("dungeon end - not in party instance:", tostring(instType))
     return
@@ -253,7 +256,7 @@ local function checkDungeonReminder()
     return
   end
 
-  local items = BR.GetItemsForDungeon(instID, instanceName)
+  local items = BR.GetItemsForDungeon(LootWishlist.GetCurrentEJInstanceID(), instanceName)
   if #items == 0 then
     DevLog("dungeon end - no flagged items for", tostring(instanceName))
     return
@@ -289,8 +292,7 @@ local function checkRaidReminder(encounterID, difficultyID)
     return
   end
 
-  local bossName
-  if EJ_GetEncounterInfo then bossName = EJ_GetEncounterInfo(encounterID) end
+  local bossName = EJ_GetEncounterInfo(items[1].encounterID)
 
   BR.ShowReminder({
     title = S.available,

@@ -697,7 +697,8 @@ end
 -- refresh
 ------------------------------------------------------------------------
 local function refresh()
-  if not viewport then return end
+  -- Opening the window refreshes it, so a hidden one has nothing to keep up with.
+  if not (mainFrame and mainFrame:IsShown()) then return end
 
   warmTrackedItems()
 
@@ -707,14 +708,11 @@ local function refresh()
 
   renderPlayerSpecIDs   = {}
   renderPlayerSpecCount = 0
-  local numSpecs = _G.GetNumSpecializations and _G.GetNumSpecializations() or 0
-  if type(numSpecs) == "number" and numSpecs > 0 then
-    for i = 1, numSpecs do
-      local ok, specID = pcall(_G.GetSpecializationInfo, i)
-      if ok and type(specID) == "number" then
-        renderPlayerSpecIDs[specID] = true
-        renderPlayerSpecCount = renderPlayerSpecCount + 1
-      end
+  for i = 1, GetNumSpecializations() or 0 do
+    local specID = C_SpecializationInfo.GetSpecializationInfo(i)
+    if specID then
+      renderPlayerSpecIDs[specID] = true
+      renderPlayerSpecCount = renderPlayerSpecCount + 1
     end
   end
 

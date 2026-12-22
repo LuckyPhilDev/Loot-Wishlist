@@ -27,6 +27,7 @@ C_Container = {
     GetContainerItemInfo = function() return nil end,
 }
 function GetInventoryItemID() return nil end
+Enum = { BagIndex = { ReagentBag = 5 } }
 
 dofile("../LuckyUtils/LuckyStrings.lua")
 dofile("src/LootWishlist_Strings.lua")

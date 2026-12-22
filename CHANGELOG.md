@@ -2,6 +2,16 @@
 
 ### Fixed
 - **Chat error at login** The Great Vault feature no longer tries to listen for an event the game does not have.
+- **Loot alerts from chat** Drops seen only in the loot chat are noticed again. The game changed how item links are written in patch 11.1.5 and the addon had stopped recognising them.
+- **Raid bonus roll reminder** Now appears after a boss dies when you have an item from it marked for a bonus roll. It compared two different sets of boss numbers, so it never showed.
+- **Dungeon bonus roll reminder** Works for dungeons whose Adventure Guide name differs from the name of the place itself.
+- **Bonus roll settings** Turning off the bonus roll reminders, their sound or the odds now stays off. They switched themselves back on at every login, so turn them off once more if you did not want them.
+- **Remove button on loot alerts** Now also works when the item dropped at a difficulty you were not tracking it at.
+- **"Any spec" label** Wishlist items every one of your specs can use are marked "Any spec" again instead of listing the specs.
+- **Warbound drops** No longer raise a loot alert on game clients in languages other than English.
+- **Summary in combat** With hiding in combat switched on, the summary now goes as soon as a fight starts.
+- **Tier token odds** A window you opened yourself stays open when somebody joins the raid.
+- **Hidden wishlist window** No longer redraws itself in the background while closed.
 - **Whispering from the dungeon reminder** The Whisper button now reaches group members from other realms, instead of failing or reaching someone with the same name on yours.
 - **Blizzard's old functions** No longer relies on game functions Blizzard has retired, so whisper and party buttons, spec reminders and bonus roll odds work for players who have the old-addon fallbacks switched off, and will keep working when Blizzard removes them.
 

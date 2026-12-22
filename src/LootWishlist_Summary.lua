@@ -204,10 +204,12 @@ local function buildSummaryLines()
   return lines
 end
 
+local enteringCombat = false
+
 local function shouldAutoHide()
   local s = settings()
   if not s or s.hideSummaryInCombatAndMythicPlus == false then return false end
-  if InCombatLockdown() then return true end
+  if enteringCombat or InCombatLockdown() then return true end
   if C_ChallengeMode and C_ChallengeMode.IsChallengeModeActive and C_ChallengeMode.IsChallengeModeActive() then
     return true
   end
@@ -272,4 +274,9 @@ autoHideWatcher:RegisterEvent("CHALLENGE_MODE_START")
 autoHideWatcher:RegisterEvent("CHALLENGE_MODE_COMPLETED")
 autoHideWatcher:RegisterEvent("CHALLENGE_MODE_RESET")
 autoHideWatcher:RegisterEvent("PLAYER_ENTERING_WORLD")
-autoHideWatcher:SetScript("OnEvent", function() refresh() end)
+autoHideWatcher:SetScript("OnEvent", function(_, event)
+  -- Lockdown only starts once this event has been handled.
+  enteringCombat = event == "PLAYER_REGEN_DISABLED"
+  refresh()
+  enteringCombat = false
+end)
