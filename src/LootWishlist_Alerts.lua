@@ -778,6 +778,9 @@ end
 local function handleEvent(_, event, ...)
   if event == "CHAT_MSG_LOOT" then
     local msg = ...
+    -- The game can hide chat text from addons in raids and keys, and reading
+    -- hidden text is an error.
+    if issecretvalue(msg) then return end
     local inRaid = IsInRaid() or (IsInGroup() and IsInInstance() and select(2, IsInInstance()) == "raid")
     local parsed = LootParser:ParseMessage(msg)
     if not parsed then return end

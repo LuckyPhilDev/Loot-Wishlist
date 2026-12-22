@@ -3,6 +3,7 @@
 ### Fixed
 - **Chat error at login** The Great Vault feature no longer tries to listen for an event the game does not have.
 - **Loot alerts from chat** Drops seen only in the loot chat are noticed again. The game changed how item links are written in patch 11.1.5 and the addon had stopped recognising them.
+- **Hidden loot messages** Loot chat the game hides from addons in raids and keys is skipped instead of causing an error.
 - **Raid bonus roll reminder** Now appears after a boss dies when you have an item from it marked for a bonus roll. It compared two different sets of boss numbers, so it never showed.
 - **Dungeon bonus roll reminder** Works for dungeons whose Adventure Guide name differs from the name of the place itself.
 - **Bonus roll settings** Turning off the bonus roll reminders, their sound or the odds now stays off. They switched themselves back on at every login, so turn them off once more if you did not want them.

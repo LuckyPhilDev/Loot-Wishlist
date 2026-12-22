@@ -39,7 +39,7 @@ read_globals = {
     "TooltipComparisonManager", "TooltipDataProcessor", "TooltipUtil", "UIParent",
     "UISpecialFrames", "UnitClass", "UnitExists", "UnitGUID", "UnitHealth", "UnitHealthMax",
     "UnitIsPlayer", "UnitIsUnit", "UnitLevel", "UnitName", "debugprofilestop", "hooksecurefunc",
-    "strtrim", "time", "tinsert", "wipe",
+    "issecretvalue", "strtrim", "time", "tinsert", "wipe",
     C_AddOns = { fields = {
         "GetAddOnMetadata", "IsAddOnLoaded",
     } },
