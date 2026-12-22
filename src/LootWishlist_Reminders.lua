@@ -457,8 +457,9 @@ end
 local function setAssistMessages(targetName, targetSpec, items)
     assistTargetName = targetName
     if targetName and targetSpec and items then
-        assistWhisperMessage = S.assistWhisper:format(targetName, targetSpec, items)
-        assistPartyMessage = S.assistParty:format(targetName, targetSpec, items)
+        local shortName = targetName:match("^[^-]+")
+        assistWhisperMessage = S.assistWhisper:format(shortName, targetSpec, items)
+        assistPartyMessage = S.assistParty:format(shortName, targetSpec, items)
     else
         assistWhisperMessage, assistPartyMessage = nil, nil
     end
@@ -619,7 +620,9 @@ local function groupMembers()
     local members = {}
     for _, unit in ipairs(units) do
         if UnitIsPlayer(unit) and not UnitIsUnit(unit, "player") then
-            local name = UnitName(unit)
+            local name, realm = UnitName(unit)
+            -- Only someone from another realm has one, and a whisper needs it.
+            if name and realm and realm ~= "" then name = name .. "-" .. realm end
             local _, classFile = UnitClass(unit)
             if name and classFile then table.insert(members, { name = name, classFile = classFile }) end
         end
