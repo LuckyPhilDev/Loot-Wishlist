@@ -1,3 +1,9 @@
+## [Unreleased]
+
+### Fixed
+- **Chat error at login** The Great Vault feature no longer tries to listen for an event the game does not have.
+- **Blizzard's old functions** No longer relies on game functions Blizzard has retired, so whisper and party buttons, spec reminders and bonus roll odds work for players who have the old-addon fallbacks switched off, and will keep working when Blizzard removes them.
+
 ## [1.22.3] - 2026-12-02
 
 ### Improved

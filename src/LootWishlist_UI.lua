@@ -876,7 +876,8 @@ local function createMainFrame()
   resizer:SetScript("OnMouseUp", function()
     f:StopMovingOrSizing()
     local pos = LootWishlistCharDB.windowPos or {}
-    pos.point, _, pos.relPoint, pos.x, pos.y = f:GetPoint(1)
+    local point, _, relPoint, x, y = f:GetPoint(1)
+    pos.point, pos.relPoint, pos.x, pos.y = point, relPoint, x, y
     pos.w, pos.h = f:GetSize()
     LootWishlistCharDB.windowPos = pos
     updateScrollRange()

@@ -39,10 +39,9 @@ local function dprint(...)
 end
 
 local function getCurrentSpecID()
-    if not GetSpecialization then return nil end
-    local index = GetSpecialization()
+    local index = C_SpecializationInfo.GetSpecialization()
     if not index then return nil end
-    local ok, specID = pcall(GetSpecializationInfo, index)
+    local ok, specID = pcall(C_SpecializationInfo.GetSpecializationInfo, index)
     return ok and type(specID) == "number" and specID or nil
 end
 
@@ -68,7 +67,7 @@ local function ownSpecs()
 
     local specs = {}
     for index = 1, (GetNumSpecializations and GetNumSpecializations() or 0) do
-        local ok, specID, name, _, icon = pcall(GetSpecializationInfo, index)
+        local ok, specID, name, _, icon = pcall(C_SpecializationInfo.GetSpecializationInfo, index)
         if ok and type(specID) == "number" then
             table.insert(specs, { id = specID, name = name, icon = icon })
         end
@@ -170,17 +169,7 @@ local function ensureReminderFrame()
             dungeonReminderFrame:Hide()
             return
         end
-        if ChatEdit_ChooseBoxForSend and ChatEdit_SendText and ChatEdit_ActivateChat then
-            local editBox = ChatEdit_ChooseBoxForSend()
-            if editBox then
-                local wasShown = editBox:IsShown()
-                ChatEdit_ActivateChat(editBox)
-                editBox:SetText(string.format("/w %s %s", assistTargetName, assistWhisperMessage))
-                ChatEdit_SendText(editBox, 0)
-                editBox:SetText("")
-                if not wasShown then editBox:Hide() end
-            end
-        end
+        LootWishlist.Alerts.SendChatLine(string.format("/w %s %s", assistTargetName, assistWhisperMessage))
         dungeonReminderFrame:Hide()
     end)
 
@@ -189,22 +178,7 @@ local function ensureReminderFrame()
             dungeonReminderFrame:Hide()
             return
         end
-        local prefix = "/s"
-        if IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then prefix = "/i"
-        elseif IsInRaid() then prefix = "/raid"
-        elseif IsInGroup() then prefix = "/p" end
-
-        if ChatEdit_ChooseBoxForSend and ChatEdit_SendText and ChatEdit_ActivateChat then
-            local editBox = ChatEdit_ChooseBoxForSend()
-            if editBox then
-                local wasShown = editBox:IsShown()
-                ChatEdit_ActivateChat(editBox)
-                editBox:SetText(prefix .. " " .. assistPartyMessage)
-                ChatEdit_SendText(editBox, 0)
-                editBox:SetText("")
-                if not wasShown then editBox:Hide() end
-            end
-        end
+        LootWishlist.Alerts.SendGroupMessage(assistPartyMessage)
         dungeonReminderFrame:Hide()
     end)
 

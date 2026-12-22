@@ -78,7 +78,7 @@ local entries, loose = GI.Resolve(icy, index)
 check(#entries == 2 and entries[1] == horns and entries[2] == reliquary, "Icy Veins names resolve in order")
 check(#loose == 0, "no loose ids from a names-only paste")
 
-entries, loose = GI.Resolve(wh, index)
+entries = GI.Resolve(wh, index)
 check(#entries == 2, "Wowhead table names resolve")
 
 entries, loose = GI.Resolve(links, index)
@@ -97,7 +97,7 @@ local DOUBLED = "Slot\tItem\tSource\n"
   .. "Head\tTempered Horns of the Jade Warlord Tempered Horns of the Jade Warlord\tUla'tek\n"
   .. "Neck\tAqirbane Reliquary Aqirbane Reliquary \tUla'tek\n"
   .. "Wrist\tMartyr's Bindings Martyr's Bindings\tCrafting\n"
-entries, loose = GI.Resolve(GI.Parse(DOUBLED), index)
+entries = GI.Resolve(GI.Parse(DOUBLED), index)
 check(#entries == 2 and entries[1] == horns and entries[2] == reliquary, "doubled names resolve once each")
 
 -- The same table with its tabs lost, so slot, name and source share a cell

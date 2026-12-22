@@ -606,8 +606,8 @@ local function trackItemLink(itemID, tr)
   -- The link's spec field decides which stat spread variable items show, so a
   -- browsed spec renders as that spec's drop rather than the player's.
   local specID = state.specID
-  if specID == 0 and GetSpecialization and GetSpecializationInfo then
-    specID = GetSpecializationInfo(GetSpecialization() or 0) or 0
+  if specID == 0 then
+    specID = C_SpecializationInfo.GetSpecializationInfo(C_SpecializationInfo.GetSpecialization() or 0) or 0
   end
   local payload = string.format("item:%d::::::::%d:%d:::%d:%s",
     itemID, UnitLevel("player"), specID, #bonuses, table.concat(bonuses, ":"))
@@ -1957,7 +1957,8 @@ end
 
 local function savePosition(f)
   local pos = charDB().windowPos or {}
-  pos.point, _, pos.relPoint, pos.x, pos.y = f:GetPoint(1)
+  local point, _, relPoint, x, y = f:GetPoint(1)
+  pos.point, pos.relPoint, pos.x, pos.y = point, relPoint, x, y
   pos.w, pos.h = f:GetSize()
   charDB().windowPos = pos
 end

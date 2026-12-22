@@ -222,10 +222,9 @@ end
 -- Eligibility / event handlers
 ------------------------------------------------------------------------
 local function getCompletedKeyLevel()
-  if C_ChallengeMode and C_ChallengeMode.GetCompletionInfo then
-    local _, level = C_ChallengeMode.GetCompletionInfo()
-    if type(level) == "number" then return level end
-  end
+  -- The level reads 0 when there is no finished run to report.
+  local completed = C_ChallengeMode.GetChallengeCompletionInfo()
+  if completed and completed.level > 0 then return completed.level end
   if C_ChallengeMode and C_ChallengeMode.GetActiveKeystoneInfo then
     local level = C_ChallengeMode.GetActiveKeystoneInfo()
     if type(level) == "number" then return level end

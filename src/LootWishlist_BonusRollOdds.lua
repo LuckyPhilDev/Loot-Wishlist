@@ -200,7 +200,7 @@ end
 local function playerSpecs()
   local specs = {}
   for i = 1, (GetNumSpecializations and GetNumSpecializations() or 0) do
-    local id = GetSpecializationInfo(i)
+    local id = C_SpecializationInfo.GetSpecializationInfo(i)
     if id then specs[#specs + 1] = id end
   end
   return specs
@@ -210,8 +210,8 @@ end
 local function currentLootSpec()
   local id = GetLootSpecialization and GetLootSpecialization() or 0
   if id and id > 0 then return id end
-  local index = GetSpecialization and GetSpecialization()
-  return index and GetSpecializationInfo(index) or nil
+  local index = C_SpecializationInfo.GetSpecialization()
+  return index and C_SpecializationInfo.GetSpecializationInfo(index) or nil
 end
 
 local function wantedSet()

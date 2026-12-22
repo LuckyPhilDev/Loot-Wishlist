@@ -45,6 +45,7 @@ end
 function CreateFrame() return setmetatable({}, { __index = function() return function() end end }) end
 function wipe(t) for k in pairs(t) do t[k] = nil end return t end
 C_Timer = { After = function() end }
+C_SpecializationInfo = { GetSpecialization = function() return nil end }
 LuckyUI = { C = {}, WC = {} }
 
 local printed = {}

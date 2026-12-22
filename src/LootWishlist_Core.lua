@@ -103,7 +103,7 @@ local function InitializeDB()
   end
 
   -- Defaults for account-wide templates
-  acctS.whisperTemplate = acctS.whisperTemplate or C.DEFAULT_WHISPER_TEMPLATE 
+  acctS.whisperTemplate = acctS.whisperTemplate or C.DEFAULT_WHISPER_TEMPLATE
   acctS.partyTemplate = acctS.partyTemplate or C.DEFAULT_PARTY_TEMPLATE
   if acctS.debug == nil then acctS.debug = false end
   DEBUG = acctS.debug and true or false
@@ -796,11 +796,7 @@ SlashCmdList.WISHLIST = function(msg)
       print(P .. "--- EJ instance bosses ---")
       -- Try to find the EJ instanceID for the current raid
       local ejInstID = nil
-      if EJ_GetCurrentInstance then
-        ejInstID = EJ_GetCurrentInstance()
-        print(P .. "  EJ_GetCurrentInstance: " .. tostring(ejInstID))
-      end
-      if (not ejInstID or ejInstID == 0) and EJ_GetInstanceForMap then
+      if EJ_GetInstanceForMap then
         ejInstID = EJ_GetInstanceForMap(mapID or 0)
         print(P .. "  EJ_GetInstanceForMap(" .. tostring(mapID) .. "): " .. tostring(ejInstID))
       end

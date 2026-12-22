@@ -23,41 +23,6 @@ local function getSpecName(specID)
     return specNames[specID]
 end
 
-local tracked = {
-    switch = {
-        id = 1001,
-        link = "[Switch Item]",
-        dungeon = "The Example Vault",
-        instanceID = 501,
-        isRaid = false,
-        specs = { 71 },
-    },
-    stay = {
-        id = 1002,
-        link = "[Stay Item]",
-        dungeon = "The Example Vault",
-        instanceID = 501,
-        isRaid = false,
-        specs = { 72 },
-    },
-    any = {
-        id = 1003,
-        link = "[Any Item]",
-        dungeon = "The Example Vault",
-        instanceID = 501,
-        isRaid = false,
-        specs = {},
-    },
-    other = {
-        id = 1004,
-        link = "[Other Dungeon]",
-        dungeon = "Somewhere Else",
-        instanceID = 999,
-        isRaid = false,
-        specs = { 71 },
-    },
-}
-
 local bossRows = Planner:BuildBossRows({
     first = { id = 2001, link = "[Boss Item]", boss = "First Boss", isRaid = true, specs = { 71 } },
     second = { id = 2000, link = "[Shared Item]", boss = "First Boss", isRaid = true, specs = { 71, 72 } },

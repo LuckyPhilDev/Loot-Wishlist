@@ -314,6 +314,26 @@ local function chooseGroupChatPrefix()
   return "/s"
 end
 
+-- Sends a line through the player's own chat box, so a slash command such as
+-- "/w Name hello" is parsed as if they had typed it.
+local function sendChatLine(line)
+  local editBox = ChatFrameUtil.ChooseBoxForSend()
+  if not editBox then return end
+  local wasShown = editBox:IsShown()
+  ChatFrameUtil.ActivateChat(editBox)
+  editBox:SetText(line)
+  editBox:SendText(0)
+  editBox:SetText("")
+  if not wasShown then editBox:Hide() end
+end
+
+local function sendGroupMessage(message)
+  sendChatLine(chooseGroupChatPrefix() .. " " .. message)
+end
+
+Alerts.SendChatLine = sendChatLine
+Alerts.SendGroupMessage = sendGroupMessage
+
 local function hideAllButtons()
   if btnRemove then btnRemove:Hide() end
   if btnKeep then btnKeep:Hide() end
@@ -383,17 +403,7 @@ local function configureOtherActions(looterName, itemID, itemLink)
     btnDismiss:SetText(S.dismiss)
     btnWhisper:SetScript("OnClick", function()
       if not looterName then alertFrame:Hide(); return end
-      if ChatEdit_ChooseBoxForSend and ChatEdit_SendText and ChatEdit_ActivateChat then
-        local eb = ChatEdit_ChooseBoxForSend()
-        if eb then
-          local prevShown = eb:IsShown()
-          ChatEdit_ActivateChat(eb)
-          eb:SetText(S.whisperCommand:format(looterName, whisperText))
-          ChatEdit_SendText(eb, 0)
-          eb:SetText("")
-          if not prevShown then eb:Hide() end
-        end
-      end
+      sendChatLine(S.whisperCommand:format(looterName, whisperText))
       alertFrame:Hide()
     end)
     btnParty:SetScript("OnClick", function()
@@ -404,18 +414,7 @@ local function configureOtherActions(looterName, itemID, itemLink)
         alertFrame:Hide()
         return
       end
-      local prefix = chooseGroupChatPrefix()
-      if ChatEdit_ChooseBoxForSend and ChatEdit_SendText and ChatEdit_ActivateChat then
-        local eb = ChatEdit_ChooseBoxForSend()
-        if eb then
-          local prevShown = eb:IsShown()
-          ChatEdit_ActivateChat(eb)
-          eb:SetText(prefix .. " " .. partyText)
-          ChatEdit_SendText(eb, 0)
-          eb:SetText("")
-          if not prevShown then eb:Hide() end
-        end
-      end
+      sendGroupMessage(partyText)
       alertFrame:Hide()
     end)
     btnDismiss:SetScript("OnClick", function() alertFrame:Hide() end)
@@ -809,14 +808,7 @@ local function handleEvent(_, event, ...)
     local inRaid = IsInRaid() or (IsInGroup() and IsInInstance() and select(2, IsInInstance()) == "raid")
     if not inRaid then return end
     -- Try to fetch itemLink from roll info APIs
-    local itemLink
-    if C_LootHistory and C_LootHistory.GetItem then
-      local _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, link = C_LootHistory.GetItem(rollID)
-      itemLink = link
-    end
-    if not itemLink and GetLootRollItemLink then
-      itemLink = GetLootRollItemLink(rollID)
-    end
+    local itemLink = GetLootRollItemLink(rollID)
   if not itemLink then return end
   if isWarboundItemLink(itemLink) then return end
     -- Only alert for wishlist-tracked items
