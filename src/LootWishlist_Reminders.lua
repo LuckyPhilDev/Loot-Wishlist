@@ -9,7 +9,7 @@ local Planner = LootWishlist.ReminderPlanner
 
 local db
 local eventFrame
-local dungeonReminderFrame, specText, assistText, divider
+local dungeonReminderFrame, assistText
 local whisperButton, partyButton, dismissButton
 local assistTargetName, assistWhisperMessage, assistPartyMessage
 local dungeonReminded = {}
@@ -139,20 +139,6 @@ local function ensureReminderFrame()
     bossTitle:SetTextColor(LuckyUI.C.goldAccent[1], LuckyUI.C.goldAccent[2], LuckyUI.C.goldAccent[3])
     bossTitle:SetPoint("TOP", 0, -8)
     bossTitle:Hide()
-
-    specText = dungeonReminderFrame:CreateFontString(nil, "OVERLAY")
-    specText:SetFont(LuckyUI.BODY_FONT, 13)
-    specText:SetTextColor(LuckyUI.C.textLight[1], LuckyUI.C.textLight[2], LuckyUI.C.textLight[3])
-    specText:SetPoint("TOP", 0, -8)
-    specText:SetJustifyH("CENTER")
-    specText:SetJustifyV("TOP")
-
-    divider = dungeonReminderFrame:CreateTexture(nil, "ARTWORK")
-    divider:SetColorTexture(0.23, 0.18, 0.10, 0.8)
-    divider:SetHeight(1)
-    divider:SetPoint("LEFT", 12, 0)
-    divider:SetPoint("RIGHT", -12, 0)
-    divider:Hide()
 
     assistText = dungeonReminderFrame:CreateFontString(nil, "OVERLAY")
     assistText:SetFont(LuckyUI.BODY_FONT, 13)
@@ -465,6 +451,16 @@ local function setAssistMessages(targetName, targetSpec, items)
     end
 end
 
+-- Whisper and Party only make sense with someone to help, so Dismiss takes the
+-- middle on its own without them.
+local function layoutButtons(withAssist)
+    whisperButton:SetShown(withAssist)
+    partyButton:SetShown(withAssist)
+    whisperButton:SetPoint("BOTTOM", dungeonReminderFrame, "BOTTOM", -120, 10)
+    partyButton:SetPoint("BOTTOM", dungeonReminderFrame, "BOTTOM", 0, 10)
+    dismissButton:SetPoint("BOTTOM", dungeonReminderFrame, "BOTTOM", withAssist and 120 or 0, 10)
+end
+
 local function hideBossRows()
     for _, row in ipairs(bossRows) do row:Hide() end
     if bossTitle then bossTitle:Hide() end
@@ -477,9 +473,6 @@ local function showBossReminder(opts)
     shownAssist = opts.assist
 
     local frame = ensureReminderFrame()
-    specText:SetText("")
-    specText:Hide()
-    divider:Hide()
     frame:SetBackdropBorderColor(LuckyUI.C.goldAccent[1], LuckyUI.C.goldAccent[2], LuckyUI.C.goldAccent[3], 0.9)
 
     bossTitle:SetText(S.upcomingTitle)
@@ -508,101 +501,32 @@ local function showBossReminder(opts)
         assistText:Show()
         height = height + 8 + assistText:GetStringHeight()
         setAssistMessages(assist.firstTargetName, assist.firstSpecName, assist.firstItems)
-
-        whisperButton:ClearAllPoints()
-        partyButton:ClearAllPoints()
-        dismissButton:ClearAllPoints()
-        whisperButton:SetPoint("BOTTOM", frame, "BOTTOM", -120, 10)
-        partyButton:SetPoint("BOTTOM", frame, "BOTTOM", 0, 10)
-        dismissButton:SetPoint("BOTTOM", frame, "BOTTOM", 120, 10)
-        whisperButton:Show()
-        partyButton:Show()
     else
         assistText:SetText("")
         assistText:Hide()
-        whisperButton:Hide()
-        partyButton:Hide()
         setAssistMessages(nil)
-        dismissButton:ClearAllPoints()
-        dismissButton:SetPoint("BOTTOM", frame, "BOTTOM", 0, 10)
     end
+    layoutButtons(assist ~= nil)
 
     frame:SetHeight(height + 42 + layoutSpecStrip(frame))
     frame:Show()
     frame:StartAutoHide(HIDE_AFTER)
 end
 
-local function showReminder(specLines, assistLines, targetName, targetSpec, items)
-    local hasSpec = specLines and #specLines > 0
-    local hasAssist = assistLines and #assistLines > 0
-    if not hasSpec and not hasAssist then return end
-
+local function showAssistReminder(assist)
     local frame = ensureReminderFrame()
     hideBossRows()
-    local textWidth = frame:GetWidth() - 20
-    if hasSpec and hasAssist then
-        frame:SetBackdropBorderColor(LuckyUI.C.goldAccent[1], LuckyUI.C.goldAccent[2], LuckyUI.C.goldAccent[3], 0.9)
-    elseif hasSpec then
-        frame:SetBackdropBorderColor(LuckyUI.C.success[1], LuckyUI.C.success[2], LuckyUI.C.success[3], 0.9)
-    else
-        frame:SetBackdropBorderColor(LuckyUI.C.info[1], LuckyUI.C.info[2], LuckyUI.C.info[3], 0.9)
-    end
+    frame:SetBackdropBorderColor(LuckyUI.C.info[1], LuckyUI.C.info[2], LuckyUI.C.info[3], 0.9)
 
-    local contentHeight = 0
-    if hasSpec then
-        specText:SetWidth(textWidth)
-        specText:SetText(table.concat(specLines, "\n"))
-        specText:Show()
-        contentHeight = contentHeight + specText:GetStringHeight()
-    else
-        specText:SetText("")
-        specText:Hide()
-    end
+    assistText:SetWidth(frame:GetWidth() - 20)
+    assistText:SetText(table.concat(assist.lines, "\n"))
+    assistText:ClearAllPoints()
+    assistText:SetPoint("TOP", frame, "TOP", 0, -8)
+    assistText:Show()
+    setAssistMessages(assist.firstTargetName, assist.firstSpecName, assist.firstItems)
+    layoutButtons(true)
 
-    if hasSpec and hasAssist then
-        divider:ClearAllPoints()
-        divider:SetPoint("TOP", specText, "BOTTOM", 0, -6)
-        divider:Show()
-        assistText:ClearAllPoints()
-        assistText:SetPoint("TOP", divider, "BOTTOM", 0, -6)
-        contentHeight = contentHeight + 12
-    elseif hasAssist then
-        divider:Hide()
-        assistText:ClearAllPoints()
-        assistText:SetPoint("TOP", frame, "TOP", 0, -8)
-    else
-        divider:Hide()
-    end
-
-    if hasAssist then
-        assistText:SetWidth(textWidth)
-        assistText:SetText(table.concat(assistLines, "\n"))
-        assistText:Show()
-        contentHeight = contentHeight + assistText:GetStringHeight()
-    else
-        assistText:SetText("")
-        assistText:Hide()
-    end
-
-    if hasAssist then
-        whisperButton:ClearAllPoints()
-        partyButton:ClearAllPoints()
-        dismissButton:ClearAllPoints()
-        whisperButton:SetPoint("BOTTOM", frame, "BOTTOM", -120, 10)
-        partyButton:SetPoint("BOTTOM", frame, "BOTTOM", 0, 10)
-        dismissButton:SetPoint("BOTTOM", frame, "BOTTOM", 120, 10)
-        whisperButton:Show()
-        partyButton:Show()
-    else
-        dismissButton:ClearAllPoints()
-        dismissButton:SetPoint("BOTTOM", frame, "BOTTOM", 0, 10)
-        whisperButton:Hide()
-        partyButton:Hide()
-    end
-
-    setAssistMessages(targetName, targetSpec, items)
-
-    frame:SetHeight(math.max(80, math.min(320, 8 + contentHeight + 42)))
+    frame:SetHeight(math.max(80, math.min(320, 8 + assistText:GetStringHeight() + 42)))
     frame:Show()
     frame:StartAutoHide(HIDE_AFTER)
 end
@@ -946,7 +870,7 @@ local function tryDungeonReminders()
         return true
     end
     if assist then
-        showReminder(nil, assist.lines, assist.firstTargetName, assist.firstSpecName, assist.firstItems)
+        showAssistReminder(assist)
         return true
     end
     return false
