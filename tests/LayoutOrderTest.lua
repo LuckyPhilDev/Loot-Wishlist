@@ -87,4 +87,11 @@ track(tracked, 601, 14, "Zed", 3009, "Undermine", true)
 layout = LootWishlist.Layout.Build()
 check(names(layout[1].bosses) == "Vexie,Cauldron,Rik,Zed", "a boss the journal does not list goes last")
 
+-- Bosses with no journal place, some without an encounter ID, still have one order.
+track(tracked, 602, 14, "Aldo", 3013, "Undermine", true)
+track(tracked, 603, 14, "Mira", nil, "Undermine", true)
+track(tracked, 604, 14, "Bex", nil, "Undermine", true)
+layout = LootWishlist.Layout.Build()
+check(names(layout[1].bosses) == "Vexie,Cauldron,Rik,Zed,Aldo,Bex,Mira", "bosses without an encounter ID go last")
+
 print(string.format("LayoutOrderTest: %d checks passed", checks))

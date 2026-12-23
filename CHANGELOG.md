@@ -12,6 +12,7 @@
 - **Warbound drops** No longer raise a loot alert on game clients in languages other than English.
 - **Summary in combat** With hiding in combat switched on, the summary now goes as soon as a fight starts.
 - **Tier token odds** A window you opened yourself stays open when somebody joins the raid.
+- **Boss order** Raid bosses the Adventure Guide does not list keep a steady order instead of moving around.
 - **Hidden wishlist window** No longer redraws itself in the background while closed.
 - **Whispering from the dungeon reminder** The Whisper button now reaches group members from other realms, instead of failing or reaching someone with the same name on yours.
 - **Blizzard's old functions** No longer relies on game functions Blizzard has retired, so whisper and party buttons, spec reminders and bonus roll odds work for players who have the old-addon fallbacks switched off, and will keep working when Blizzard removes them.
