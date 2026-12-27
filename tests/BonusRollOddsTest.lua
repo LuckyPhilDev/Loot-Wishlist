@@ -119,7 +119,10 @@ contains(Odds.Describe(boots, PALADIN_SPECS, PROT, 0), "Retribution", "the bette
 
 -- ForRoll -------------------------------------------------------------------
 function GetNumSpecializations() return 3 end
-function GetSpecializationInfo(index) return SPECS[index] end
+C_SpecializationInfo = {
+    GetSpecialization = function() return nil end,
+    GetSpecializationInfo = function(index) return SPECS[index] end,
+}
 function GetLootSpecialization() return 63 end
 LootWishlist.GetCurrentEJInstanceID = function() return 1200 end
 LootWishlist.GetTracked = function() return { [2] = { id = 2 } } end

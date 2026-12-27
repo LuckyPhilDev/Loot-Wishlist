@@ -27,6 +27,7 @@ C_Container = {
     GetContainerItemInfo = function() return nil end,
 }
 function GetInventoryItemID() return nil end
+Enum = { BagIndex = { ReagentBag = 5 } }
 
 dofile("../LuckyUtils/LuckyStrings.lua")
 dofile("src/LootWishlist_Strings.lua")
@@ -58,5 +59,14 @@ check(settling(), true, "a late bag wave extends the window")
 
 advance(2)
 check(settling(), false, "the guard lifts once the bags fall quiet")
+
+-- Loot text the game hides from addons is left alone: no loot parser is loaded
+-- here, so trying to read it would raise an error.
+local SECRET = {}
+function issecretvalue(value) return value == SECRET end
+function IsInRaid() return false end
+function IsInGroup() return false end
+fire(nil, "CHAT_MSG_LOOT", SECRET)
+passed = passed + 1
 
 print(string.format("BagSettleTest: %d checks passed", passed))

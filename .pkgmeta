@@ -2,6 +2,7 @@ package-as: Luckys_Loot_Wishlist
 
 ignore:
   - tests
+  - images
 
 move-folders:
   Luckys_Loot_Wishlist/src: Luckys_Loot_Wishlist

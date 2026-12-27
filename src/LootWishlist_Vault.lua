@@ -83,7 +83,8 @@ function Vault.Diagnose()
     local Alerts = LootWishlist.Alerts or {}
     for i, activity in ipairs(activities) do
       local element = vaultFrame.Activities[i]
-      local itemID, link = element and Vault.RewardItem(element, activity)
+      local itemID, link
+      if element then itemID, link = Vault.RewardItem(element, activity) end
       if itemID then
         local cached = C_Item and C_Item.GetDetailedItemLevelInfo and C_Item.GetDetailedItemLevelInfo(link)
         local trackIlvl = Alerts.LinkTrackIlvl and Alerts.LinkTrackIlvl(link)
@@ -359,7 +360,6 @@ local function safeRegister(name)
   end
 end
 safeRegister("ADDON_LOADED")
-safeRegister("WEEKLY_REWARDS_SHOW")
 safeRegister("WEEKLY_REWARDS_UPDATE")
 safeRegister("WEEKLY_REWARDS_ITEM_CHANGED")
 eventFrame:SetScript("OnEvent", function(_, event, ...)
@@ -368,9 +368,6 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
     if addonName == "Blizzard_WeeklyRewards" then
       hookVaultUI()
     end
-  elseif event == "WEEKLY_REWARDS_SHOW" then
-    hookVaultUI()
-    C_Timer.After(0.2, scanAndAnnotate)
   elseif event == "WEEKLY_REWARDS_UPDATE" or event == "WEEKLY_REWARDS_ITEM_CHANGED" then
     if hooked then
       C_Timer.After(0.1, scanAndAnnotate)
@@ -391,8 +388,8 @@ loginFrame:SetScript("OnEvent", function()
   end
 end)
 
--- If the vault was already open across a /reload, ADDON_LOADED / WEEKLY_REWARDS_SHOW
--- already fired. Hook and scan immediately at file-load time to recover.
+-- If the vault was already open across a /reload, ADDON_LOADED already fired.
+-- Hook and scan immediately at file-load time to recover.
 if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Blizzard_WeeklyRewards")
    and _G["WeeklyRewardsFrame"] then
   hookVaultUI()

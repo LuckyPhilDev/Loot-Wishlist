@@ -77,7 +77,7 @@ local function getInventoryCounts(tracked)
     if info and type(info.id) == "number" then scanCounts[info.id] = 0 end
   end
   for bag = 0, (NUM_BAG_SLOTS or 4) do scanBag(bag) end
-  scanBag(rawget(_G, "REAGENTBAG_CONTAINER") or 5)
+  scanBag(Enum.BagIndex.ReagentBag)
   -- Count equipped items so gear set swaps don't trigger false alerts
   for equipSlot = 1, 19 do
     local itemID = GetInventoryItemID("player", equipSlot)
@@ -286,11 +286,9 @@ end
 -- Warbound detection --------------------------------------------------------
 local function isWarboundItemLink(itemLink)
   if not itemLink then return false end
-  local warboundKey = rawget(_G, "ITEM_WARBOUND_UNTIL_EQUIPPED")
   local function hasWarboundText(s)
-    if type(s) ~= "string" then return false end
-    if warboundKey and s:find(warboundKey, 1, true) then return true end
-    return s:lower():find("warbound", 1, true) ~= nil
+    return type(s) == "string" and (s:find(ITEM_ACCOUNTBOUND_UNTIL_EQUIP, 1, true)
+      or s:find(ITEM_ACCOUNTBOUND, 1, true)) ~= nil
   end
   if C_TooltipInfo and C_TooltipInfo.GetHyperlink then
     local ok, tip = pcall(C_TooltipInfo.GetHyperlink, itemLink)
@@ -307,12 +305,34 @@ local function isWarboundItemLink(itemLink)
   return false
 end
 
+Alerts.IsWarbound = isWarboundItemLink
+
 local function chooseGroupChatPrefix()
   if IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "/i" end
   if IsInRaid() then return "/raid" end
   if IsInGroup() then return "/p" end
   return "/s"
 end
+
+-- Sends a line through the player's own chat box, so a slash command such as
+-- "/w Name hello" is parsed as if they had typed it.
+local function sendChatLine(line)
+  local editBox = ChatFrameUtil.ChooseBoxForSend()
+  if not editBox then return end
+  local wasShown = editBox:IsShown()
+  ChatFrameUtil.ActivateChat(editBox)
+  editBox:SetText(line)
+  editBox:SendText(0)
+  editBox:SetText("")
+  if not wasShown then editBox:Hide() end
+end
+
+local function sendGroupMessage(message)
+  sendChatLine(chooseGroupChatPrefix() .. " " .. message)
+end
+
+Alerts.SendChatLine = sendChatLine
+Alerts.SendGroupMessage = sendGroupMessage
 
 local function hideAllButtons()
   if btnRemove then btnRemove:Hide() end
@@ -342,7 +362,7 @@ local function configureSelfActions(itemID, itemLink)
         if t then for _ in pairs(t) do before = before + 1 end end
       end
       dprint("Remove clicked for", tostring(itemID), "diffID=", tostring(currentDifficultyID or "nil"), "beforeCount=", tostring(before))
-      if LootWishlist.RemoveTrackedItem then LootWishlist.RemoveTrackedItem(itemID, currentDifficultyID) else dprint("RemoveTrackedItem missing") end
+      Alerts.RemoveLooted(itemID, itemLink, currentDifficultyID)
       -- Debug: count after
       local after = 0
       do
@@ -383,17 +403,7 @@ local function configureOtherActions(looterName, itemID, itemLink)
     btnDismiss:SetText(S.dismiss)
     btnWhisper:SetScript("OnClick", function()
       if not looterName then alertFrame:Hide(); return end
-      if ChatEdit_ChooseBoxForSend and ChatEdit_SendText and ChatEdit_ActivateChat then
-        local eb = ChatEdit_ChooseBoxForSend()
-        if eb then
-          local prevShown = eb:IsShown()
-          ChatEdit_ActivateChat(eb)
-          eb:SetText(S.whisperCommand:format(looterName, whisperText))
-          ChatEdit_SendText(eb, 0)
-          eb:SetText("")
-          if not prevShown then eb:Hide() end
-        end
-      end
+      sendChatLine(S.whisperCommand:format(looterName, whisperText))
       alertFrame:Hide()
     end)
     btnParty:SetScript("OnClick", function()
@@ -404,18 +414,7 @@ local function configureOtherActions(looterName, itemID, itemLink)
         alertFrame:Hide()
         return
       end
-      local prefix = chooseGroupChatPrefix()
-      if ChatEdit_ChooseBoxForSend and ChatEdit_SendText and ChatEdit_ActivateChat then
-        local eb = ChatEdit_ChooseBoxForSend()
-        if eb then
-          local prevShown = eb:IsShown()
-          ChatEdit_ActivateChat(eb)
-          eb:SetText(prefix .. " " .. partyText)
-          ChatEdit_SendText(eb, 0)
-          eb:SetText("")
-          if not prevShown then eb:Hide() end
-        end
-      end
+      sendGroupMessage(partyText)
       alertFrame:Hide()
     end)
     btnDismiss:SetScript("OnClick", function() alertFrame:Hide() end)
@@ -492,6 +491,21 @@ local function dropMeetsWishlistTrack(itemID, droppedLink, simulatedIlvl)
 end
 
 Alerts.DropMeetsWishlistTrack = dropMeetsWishlistTrack
+
+-- Take what a drop covers off the wishlist: the entry for the difficulty it came
+-- from or, when you never tracked that one, every entry whose track it reaches.
+function Alerts.RemoveLooted(itemID, link, difficultyID)
+  if LootWishlist.RemoveTrackedItem(itemID, difficultyID) then return end
+  local ilvl = trackIlvlOf(link)
+  local covered = {}
+  for key, v in pairs(LootWishlist.GetTracked()) do
+    if type(v) == "table" and v.id == itemID then
+      local needed = entryThresholdIlvl(v)
+      if ilvl and needed and ilvl >= needed then covered[#covered + 1] = key end
+    end
+  end
+  for _, key in ipairs(covered) do LootWishlist.RemoveTrackedItem(key) end
+end
 
 -- Whether a copy falls short of every track the item is tracked at, and the
 -- track of the easiest entry to satisfy, since clearing that one clears the
@@ -764,6 +778,9 @@ end
 local function handleEvent(_, event, ...)
   if event == "CHAT_MSG_LOOT" then
     local msg = ...
+    -- The game can hide chat text from addons in raids and keys, and reading
+    -- hidden text is an error.
+    if issecretvalue(msg) then return end
     local inRaid = IsInRaid() or (IsInGroup() and IsInInstance() and select(2, IsInInstance()) == "raid")
     local parsed = LootParser:ParseMessage(msg)
     if not parsed then return end
@@ -809,14 +826,7 @@ local function handleEvent(_, event, ...)
     local inRaid = IsInRaid() or (IsInGroup() and IsInInstance() and select(2, IsInInstance()) == "raid")
     if not inRaid then return end
     -- Try to fetch itemLink from roll info APIs
-    local itemLink
-    if C_LootHistory and C_LootHistory.GetItem then
-      local _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, link = C_LootHistory.GetItem(rollID)
-      itemLink = link
-    end
-    if not itemLink and GetLootRollItemLink then
-      itemLink = GetLootRollItemLink(rollID)
-    end
+    local itemLink = GetLootRollItemLink(rollID)
   if not itemLink then return end
   if isWarboundItemLink(itemLink) then return end
     -- Only alert for wishlist-tracked items

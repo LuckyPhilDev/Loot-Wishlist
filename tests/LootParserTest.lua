@@ -43,6 +43,13 @@ assertEqual(otherResult.looter, "Raider-Silvermoon", "other looter")
 assertEqual(otherResult.items[1].itemID, 12345, "other item id")
 passed = passed + 1
 
+-- Links have carried a quality number in place of a colour since patch 11.1.5.
+local named = "|cnIQ4:|Hitem:12345::::::::80:::::|h[Wanted Trinket]|h|r"
+local namedResult = Parser:ParseMessage("You receive loot: " .. named .. ".")
+assertEqual(#namedResult.items, 1, "quality coloured item count")
+assertEqual(namedResult.items[1].link, named, "quality coloured link")
+passed = passed + 1
+
 assertEqual(Parser:ParseMessage("A system message"), nil, "unrelated message")
 passed = passed + 1
 

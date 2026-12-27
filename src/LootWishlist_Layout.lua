@@ -80,7 +80,8 @@ local function bossBefore(a, b, orderMap, byCount)
   if ao and bo and ao ~= bo then return ao < bo end
   if ao and not bo then return true end
   if bo and not ao then return false end
-  if a.encounterID ~= -1 and b.encounterID ~= -1 and a.encounterID ~= b.encounterID then
+  if a.encounterID ~= b.encounterID then
+    if a.encounterID == -1 or b.encounterID == -1 then return b.encounterID == -1 end
     return a.encounterID < b.encounterID
   end
   return a.name < b.name

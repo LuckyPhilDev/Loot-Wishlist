@@ -103,7 +103,7 @@ local function InitializeDB()
   end
 
   -- Defaults for account-wide templates
-  acctS.whisperTemplate = acctS.whisperTemplate or C.DEFAULT_WHISPER_TEMPLATE 
+  acctS.whisperTemplate = acctS.whisperTemplate or C.DEFAULT_WHISPER_TEMPLATE
   acctS.partyTemplate = acctS.partyTemplate or C.DEFAULT_PARTY_TEMPLATE
   if acctS.debug == nil then acctS.debug = false end
   DEBUG = acctS.debug and true or false
@@ -425,39 +425,21 @@ function LootWishlist.AddByInput(input)
   end
 end
 
-do
-  -- Proxy that reads/writes account-wide templates and per-character toggles
-  local settingsProxy
-  function LootWishlist.GetSettings()
-    if settingsProxy then return settingsProxy end
-    local function buildProxy()
-      local proxy = {}
-      return setmetatable(proxy, {
-        __index = function(_, k)
-          local acct = (LootWishlistDB and LootWishlistDB.settings) or {}
-          local ch = (LootWishlistCharDB and LootWishlistCharDB.settings) or {}
-          if k == "whisperTemplate" or k == "partyTemplate" then
-            return acct[k]
-          elseif k == "enableRaidRollAlert" or k == "enableDropSound" then
-            return acct[k]
-          end
-          return acct[k] or ch[k]
-        end,
-        __newindex = function(_, k, v)
-          local acct = (LootWishlistDB and LootWishlistDB.settings) or {}
-          if k == "whisperTemplate" or k == "partyTemplate" then
-            acct[k] = v
-          elseif k == "enableRaidRollAlert" then
-            acct[k] = v
-          else
-            acct[k] = v
-          end
-        end,
-      })
-    end
-    settingsProxy = buildProxy()
-    return settingsProxy
-  end
+-- Account settings, falling back to the character's own. A stored false is an
+-- answer, not a gap to fall through.
+local settingsProxy = setmetatable({}, {
+  __index = function(_, k)
+    local value = LootWishlistDB.settings and LootWishlistDB.settings[k]
+    if value ~= nil then return value end
+    return LootWishlistCharDB.settings and LootWishlistCharDB.settings[k]
+  end,
+  __newindex = function(_, k, v)
+    LootWishlistDB.settings[k] = v
+  end,
+})
+
+function LootWishlist.GetSettings()
+  return settingsProxy
 end
 
 -- Lucky's Wardrobe skips its tooltip model preview when the tooltip's owner
@@ -796,11 +778,7 @@ SlashCmdList.WISHLIST = function(msg)
       print(P .. "--- EJ instance bosses ---")
       -- Try to find the EJ instanceID for the current raid
       local ejInstID = nil
-      if EJ_GetCurrentInstance then
-        ejInstID = EJ_GetCurrentInstance()
-        print(P .. "  EJ_GetCurrentInstance: " .. tostring(ejInstID))
-      end
-      if (not ejInstID or ejInstID == 0) and EJ_GetInstanceForMap then
+      if EJ_GetInstanceForMap then
         ejInstID = EJ_GetInstanceForMap(mapID or 0)
         print(P .. "  EJ_GetInstanceForMap(" .. tostring(mapID) .. "): " .. tostring(ejInstID))
       end

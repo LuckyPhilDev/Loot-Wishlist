@@ -37,7 +37,7 @@ check(Alerts.UpgradeForLooter(490, {495, 500}), false, "tradeable when both ring
 
 -- Empty slots do not vote, unless every slot is empty
 check(Alerts.UpgradeForLooter(490, {}), true, "all slots empty is an upgrade outright")
-upgrade, worst = Alerts.UpgradeForLooter(490, {})
+worst = select(2, Alerts.UpgradeForLooter(490, {}))
 check(worst, nil, "all slots empty reports no worn level")
 
 -- Unknowable drops stay quiet

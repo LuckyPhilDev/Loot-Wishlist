@@ -4,6 +4,7 @@
 -- and the window opens toward the middle of the screen.
 
 local function noop() end
+local watcher
 
 local methods = setmetatable({}, { __index = function() return noop end })
 function methods:Show() self.shown = true end
@@ -39,6 +40,7 @@ function methods:CreateFontString() return setmetatable({ points = {}, scripts =
 CreateFrame = function(_, name)
   local f = setmetatable({ name = name, points = {}, scripts = {}, shown = true, moving = false }, { __index = methods })
   if name then _G[name] = f end
+  f.RegisterEvent = function(self) watcher = self end
   return f
 end
 
@@ -148,6 +150,12 @@ inCombat = true
 refresh()
 check(not summary.shown and not button.shown, "combat hides the button along with the summary")
 inCombat = false
+
+refresh()
+watcher.scripts.OnEvent(watcher, "PLAYER_REGEN_DISABLED")
+check(not button.shown, "it goes as the pull starts, before the game calls it lockdown")
+watcher.scripts.OnEvent(watcher, "PLAYER_REGEN_ENABLED")
+check(button.shown, "and comes back when combat ends")
 
 settings.summaryMode = "hidden"
 refresh()

@@ -9,7 +9,7 @@ local Planner = LootWishlist.ReminderPlanner
 
 local db
 local eventFrame
-local dungeonReminderFrame, specText, assistText, divider
+local dungeonReminderFrame, assistText
 local whisperButton, partyButton, dismissButton
 local assistTargetName, assistWhisperMessage, assistPartyMessage
 local dungeonReminded = {}
@@ -39,10 +39,9 @@ local function dprint(...)
 end
 
 local function getCurrentSpecID()
-    if not GetSpecialization then return nil end
-    local index = GetSpecialization()
+    local index = C_SpecializationInfo.GetSpecialization()
     if not index then return nil end
-    local ok, specID = pcall(GetSpecializationInfo, index)
+    local ok, specID = pcall(C_SpecializationInfo.GetSpecializationInfo, index)
     return ok and type(specID) == "number" and specID or nil
 end
 
@@ -68,7 +67,7 @@ local function ownSpecs()
 
     local specs = {}
     for index = 1, (GetNumSpecializations and GetNumSpecializations() or 0) do
-        local ok, specID, name, _, icon = pcall(GetSpecializationInfo, index)
+        local ok, specID, name, _, icon = pcall(C_SpecializationInfo.GetSpecializationInfo, index)
         if ok and type(specID) == "number" then
             table.insert(specs, { id = specID, name = name, icon = icon })
         end
@@ -141,20 +140,6 @@ local function ensureReminderFrame()
     bossTitle:SetPoint("TOP", 0, -8)
     bossTitle:Hide()
 
-    specText = dungeonReminderFrame:CreateFontString(nil, "OVERLAY")
-    specText:SetFont(LuckyUI.BODY_FONT, 13)
-    specText:SetTextColor(LuckyUI.C.textLight[1], LuckyUI.C.textLight[2], LuckyUI.C.textLight[3])
-    specText:SetPoint("TOP", 0, -8)
-    specText:SetJustifyH("CENTER")
-    specText:SetJustifyV("TOP")
-
-    divider = dungeonReminderFrame:CreateTexture(nil, "ARTWORK")
-    divider:SetColorTexture(0.23, 0.18, 0.10, 0.8)
-    divider:SetHeight(1)
-    divider:SetPoint("LEFT", 12, 0)
-    divider:SetPoint("RIGHT", -12, 0)
-    divider:Hide()
-
     assistText = dungeonReminderFrame:CreateFontString(nil, "OVERLAY")
     assistText:SetFont(LuckyUI.BODY_FONT, 13)
     assistText:SetTextColor(LuckyUI.C.textLight[1], LuckyUI.C.textLight[2], LuckyUI.C.textLight[3])
@@ -170,17 +155,7 @@ local function ensureReminderFrame()
             dungeonReminderFrame:Hide()
             return
         end
-        if ChatEdit_ChooseBoxForSend and ChatEdit_SendText and ChatEdit_ActivateChat then
-            local editBox = ChatEdit_ChooseBoxForSend()
-            if editBox then
-                local wasShown = editBox:IsShown()
-                ChatEdit_ActivateChat(editBox)
-                editBox:SetText(string.format("/w %s %s", assistTargetName, assistWhisperMessage))
-                ChatEdit_SendText(editBox, 0)
-                editBox:SetText("")
-                if not wasShown then editBox:Hide() end
-            end
-        end
+        LootWishlist.Alerts.SendChatLine(string.format("/w %s %s", assistTargetName, assistWhisperMessage))
         dungeonReminderFrame:Hide()
     end)
 
@@ -189,22 +164,7 @@ local function ensureReminderFrame()
             dungeonReminderFrame:Hide()
             return
         end
-        local prefix = "/s"
-        if IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then prefix = "/i"
-        elseif IsInRaid() then prefix = "/raid"
-        elseif IsInGroup() then prefix = "/p" end
-
-        if ChatEdit_ChooseBoxForSend and ChatEdit_SendText and ChatEdit_ActivateChat then
-            local editBox = ChatEdit_ChooseBoxForSend()
-            if editBox then
-                local wasShown = editBox:IsShown()
-                ChatEdit_ActivateChat(editBox)
-                editBox:SetText(prefix .. " " .. assistPartyMessage)
-                ChatEdit_SendText(editBox, 0)
-                editBox:SetText("")
-                if not wasShown then editBox:Hide() end
-            end
-        end
+        LootWishlist.Alerts.SendGroupMessage(assistPartyMessage)
         dungeonReminderFrame:Hide()
     end)
 
@@ -483,11 +443,22 @@ end
 local function setAssistMessages(targetName, targetSpec, items)
     assistTargetName = targetName
     if targetName and targetSpec and items then
-        assistWhisperMessage = S.assistWhisper:format(targetName, targetSpec, items)
-        assistPartyMessage = S.assistParty:format(targetName, targetSpec, items)
+        local shortName = targetName:match("^[^-]+")
+        assistWhisperMessage = S.assistWhisper:format(shortName, targetSpec, items)
+        assistPartyMessage = S.assistParty:format(shortName, targetSpec, items)
     else
         assistWhisperMessage, assistPartyMessage = nil, nil
     end
+end
+
+-- Whisper and Party only make sense with someone to help, so Dismiss takes the
+-- middle on its own without them.
+local function layoutButtons(withAssist)
+    whisperButton:SetShown(withAssist)
+    partyButton:SetShown(withAssist)
+    whisperButton:SetPoint("BOTTOM", dungeonReminderFrame, "BOTTOM", -120, 10)
+    partyButton:SetPoint("BOTTOM", dungeonReminderFrame, "BOTTOM", 0, 10)
+    dismissButton:SetPoint("BOTTOM", dungeonReminderFrame, "BOTTOM", withAssist and 120 or 0, 10)
 end
 
 local function hideBossRows()
@@ -502,9 +473,6 @@ local function showBossReminder(opts)
     shownAssist = opts.assist
 
     local frame = ensureReminderFrame()
-    specText:SetText("")
-    specText:Hide()
-    divider:Hide()
     frame:SetBackdropBorderColor(LuckyUI.C.goldAccent[1], LuckyUI.C.goldAccent[2], LuckyUI.C.goldAccent[3], 0.9)
 
     bossTitle:SetText(S.upcomingTitle)
@@ -533,101 +501,32 @@ local function showBossReminder(opts)
         assistText:Show()
         height = height + 8 + assistText:GetStringHeight()
         setAssistMessages(assist.firstTargetName, assist.firstSpecName, assist.firstItems)
-
-        whisperButton:ClearAllPoints()
-        partyButton:ClearAllPoints()
-        dismissButton:ClearAllPoints()
-        whisperButton:SetPoint("BOTTOM", frame, "BOTTOM", -120, 10)
-        partyButton:SetPoint("BOTTOM", frame, "BOTTOM", 0, 10)
-        dismissButton:SetPoint("BOTTOM", frame, "BOTTOM", 120, 10)
-        whisperButton:Show()
-        partyButton:Show()
     else
         assistText:SetText("")
         assistText:Hide()
-        whisperButton:Hide()
-        partyButton:Hide()
         setAssistMessages(nil)
-        dismissButton:ClearAllPoints()
-        dismissButton:SetPoint("BOTTOM", frame, "BOTTOM", 0, 10)
     end
+    layoutButtons(assist ~= nil)
 
     frame:SetHeight(height + 42 + layoutSpecStrip(frame))
     frame:Show()
     frame:StartAutoHide(HIDE_AFTER)
 end
 
-local function showReminder(specLines, assistLines, targetName, targetSpec, items)
-    local hasSpec = specLines and #specLines > 0
-    local hasAssist = assistLines and #assistLines > 0
-    if not hasSpec and not hasAssist then return end
-
+local function showAssistReminder(assist)
     local frame = ensureReminderFrame()
     hideBossRows()
-    local textWidth = frame:GetWidth() - 20
-    if hasSpec and hasAssist then
-        frame:SetBackdropBorderColor(LuckyUI.C.goldAccent[1], LuckyUI.C.goldAccent[2], LuckyUI.C.goldAccent[3], 0.9)
-    elseif hasSpec then
-        frame:SetBackdropBorderColor(LuckyUI.C.success[1], LuckyUI.C.success[2], LuckyUI.C.success[3], 0.9)
-    else
-        frame:SetBackdropBorderColor(LuckyUI.C.info[1], LuckyUI.C.info[2], LuckyUI.C.info[3], 0.9)
-    end
+    frame:SetBackdropBorderColor(LuckyUI.C.info[1], LuckyUI.C.info[2], LuckyUI.C.info[3], 0.9)
 
-    local contentHeight = 0
-    if hasSpec then
-        specText:SetWidth(textWidth)
-        specText:SetText(table.concat(specLines, "\n"))
-        specText:Show()
-        contentHeight = contentHeight + specText:GetStringHeight()
-    else
-        specText:SetText("")
-        specText:Hide()
-    end
+    assistText:SetWidth(frame:GetWidth() - 20)
+    assistText:SetText(table.concat(assist.lines, "\n"))
+    assistText:ClearAllPoints()
+    assistText:SetPoint("TOP", frame, "TOP", 0, -8)
+    assistText:Show()
+    setAssistMessages(assist.firstTargetName, assist.firstSpecName, assist.firstItems)
+    layoutButtons(true)
 
-    if hasSpec and hasAssist then
-        divider:ClearAllPoints()
-        divider:SetPoint("TOP", specText, "BOTTOM", 0, -6)
-        divider:Show()
-        assistText:ClearAllPoints()
-        assistText:SetPoint("TOP", divider, "BOTTOM", 0, -6)
-        contentHeight = contentHeight + 12
-    elseif hasAssist then
-        divider:Hide()
-        assistText:ClearAllPoints()
-        assistText:SetPoint("TOP", frame, "TOP", 0, -8)
-    else
-        divider:Hide()
-    end
-
-    if hasAssist then
-        assistText:SetWidth(textWidth)
-        assistText:SetText(table.concat(assistLines, "\n"))
-        assistText:Show()
-        contentHeight = contentHeight + assistText:GetStringHeight()
-    else
-        assistText:SetText("")
-        assistText:Hide()
-    end
-
-    if hasAssist then
-        whisperButton:ClearAllPoints()
-        partyButton:ClearAllPoints()
-        dismissButton:ClearAllPoints()
-        whisperButton:SetPoint("BOTTOM", frame, "BOTTOM", -120, 10)
-        partyButton:SetPoint("BOTTOM", frame, "BOTTOM", 0, 10)
-        dismissButton:SetPoint("BOTTOM", frame, "BOTTOM", 120, 10)
-        whisperButton:Show()
-        partyButton:Show()
-    else
-        dismissButton:ClearAllPoints()
-        dismissButton:SetPoint("BOTTOM", frame, "BOTTOM", 0, 10)
-        whisperButton:Hide()
-        partyButton:Hide()
-    end
-
-    setAssistMessages(targetName, targetSpec, items)
-
-    frame:SetHeight(math.max(80, math.min(320, 8 + contentHeight + 42)))
+    frame:SetHeight(math.max(80, math.min(320, 8 + assistText:GetStringHeight() + 42)))
     frame:Show()
     frame:StartAutoHide(HIDE_AFTER)
 end
@@ -645,7 +544,9 @@ local function groupMembers()
     local members = {}
     for _, unit in ipairs(units) do
         if UnitIsPlayer(unit) and not UnitIsUnit(unit, "player") then
-            local name = UnitName(unit)
+            local name, realm = UnitName(unit)
+            -- Only someone from another realm has one, and a whisper needs it.
+            if name and realm and realm ~= "" then name = name .. "-" .. realm end
             local _, classFile = UnitClass(unit)
             if name and classFile then table.insert(members, { name = name, classFile = classFile }) end
         end
@@ -860,8 +761,6 @@ local function gatherDungeonRows(giveUp, ignoreGates)
     return { rows = { row } }, true
 end
 
--- Read straight from the account settings: the GetSettings proxy turns a
--- stored false into nil, which would read as on.
 local function upcomingLootEnabled()
     local s = LootWishlistDB and LootWishlistDB.settings
     return not s or s.showUpcomingLoot ~= false
@@ -971,7 +870,7 @@ local function tryDungeonReminders()
         return true
     end
     if assist then
-        showReminder(nil, assist.lines, assist.firstTargetName, assist.firstSpecName, assist.firstItems)
+        showAssistReminder(assist)
         return true
     end
     return false

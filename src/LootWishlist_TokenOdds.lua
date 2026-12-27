@@ -280,8 +280,10 @@ local function rosterSettled()
     return
   end
   -- A window arriving mid-pull is worse than no window, so combat only
-  -- repaints one already open. The next join opens it.
-  if TokenOdds.Enabled() and not InCombatLockdown() then show(true) else refresh() end
+  -- repaints one already open. The next join opens it. One already open keeps
+  -- the timer it has, or none when you opened it yourself.
+  local open = panel and panel:IsShown()
+  if not open and TokenOdds.Enabled() and not InCombatLockdown() then show(true) else refresh() end
 end
 
 local settling = false
