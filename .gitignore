@@ -5,4 +5,6 @@ builds/
 Feature Plans/
 
 src/Libs/
+AGENTS.md
+.claude/
 .codex/worktrees/
