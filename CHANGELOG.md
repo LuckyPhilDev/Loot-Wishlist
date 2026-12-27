@@ -1,4 +1,4 @@
-## [Unreleased]
+## [1.22.4] - 2026-12-27
 
 ### Fixed
 - **Chat error at login** The Great Vault feature no longer tries to listen for an event the game does not have.
